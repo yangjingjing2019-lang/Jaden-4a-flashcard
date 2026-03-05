@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI English Tutor - Festivals</title>
+    <style>
+        :root {
+            --primary-color: #6c5ce7;
+            --bg-color: #f0f3ff;
+            --card-front: #ffffff;
+            --card-back: #eef2ff;
+            --whatsapp-green: #25d366;
+            --font-stack: "Segoe UI", "Roboto", sans-serif;
+        }
+
+        body, html { margin: 0; padding: 0; height: 100%; font-family: var(--font-stack); background-color: var(--bg-color); -webkit-tap-highlight-color: transparent; }
+        .header-title { position: absolute; top: 15px; right: 20px; font-size: 14px; color: var(--primary-color); font-weight: bold; }
+
+        /* 登錄介面 */
+        #login-screen { position: fixed; inset: 0; background: white; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+        .login-box { background: #fff; padding: 40px; border-radius: 30px; box-shadow: 0 20px 50px rgba(108, 92, 231, 0.15); max-width: 350px; width: 100%; text-align: center; border: 4px solid var(--bg-color); }
+        input { width: 100%; padding: 15px; margin: 12px 0; border: 2px solid #e0e6ff; border-radius: 15px; font-size: 16px; outline: none; }
+        button { background: var(--primary-color); color: white; border: none; padding: 15px 30px; border-radius: 50px; cursor: pointer; font-size: 18px; font-weight: bold; box-shadow: 0 6px 0 #5849c4; transition: 0.1s; width: 100%; }
+        button:active { transform: translateY(3px); box-shadow: 0 2px 0 #5849c4; }
+
+        /* 遊戲介面 */
+        #game-screen { display: none; height: 100%; flex-direction: column; align-items: center; justify-content: space-around; padding: 20px 0; box-sizing: border-box; }
+        .progress { font-size: 18px; color: var(--primary-color); font-weight: bold; background: #fff; padding: 8px 25px; border-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+
+        /* 卡片 */
+        .card-container { width: 320px; height: 440px; perspective: 1000px; cursor: pointer; }
+        .card-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-style: preserve-3d; }
+        .card-inner.is-flipped { transform: rotateY(180deg); }
+        .card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 40px; border: 12px solid white; box-shadow: 0 15px 40px rgba(108,92,231,0.1); box-sizing: border-box; padding: 25px; }
+        .card-front { background: var(--card-front); }
+        .card-back { background: var(--card-back); transform: rotateY(180deg); }
+
+        .word-en { font-size: 36px; font-weight: 800; color: #2d3436; line-height: 1.2; margin-bottom: 10px; }
+        .word-zh { font-size: 32px; font-weight: bold; color: var(--primary-color); margin-bottom: 15px; }
+        .example-box { background: white; padding: 15px; border-radius: 20px; border: 2px dashed #d1d8ff; }
+        .example-text { font-size: 16px; color: #636e72; font-style: italic; line-height: 1.4; margin-bottom: 10px; display: block; }
+
+        .btn-speak { background: #ffeaa7; color: #d63031; border: none; padding: 10px 20px; border-radius: 15px; font-size: 14px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 0 #fab1a0; }
+        .btn-speak:active { transform: translateY(2px); box-shadow: 0 1px 0 #fab1a0; }
+
+        .controls { display: flex; gap: 12px; width: 90%; max-width: 450px; }
+        .btn-nav { background: #a29bfe; box-shadow: 0 6px 0 #8175e6; flex: 1; padding: 15px; font-size: 16px; }
+
+        /* 彙總頁 */
+        #summary-screen { display: none; padding: 40px 20px; height: 100%; box-sizing: border-box; overflow-y: auto; }
+        .summary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; }
+        .summary-item { background: white; padding: 15px; border-radius: 20px; text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.05); cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="header-title">AI English Tutor</div>
+
+<div id="login-screen">
+    <div class="login-box">
+        <h2 style="color: var(--primary-color);">🎡 節慶英語 (AI 版)</h2>
+        <p>AI 自動語音合成，無需錄音</p>
+        <input type="text" id="username" placeholder="學生姓名">
+        <input type="password" id="password" placeholder="密碼 ">
+        <button onclick="handleLogin()">開始學習 🚀</button>
+    </div>
+</div>
+
+<div id="game-screen">
+    <div class="progress" id="progress-text">Word 1 / 13</div>
+    <div class="card-container" onclick="flipCard()">
+        <div class="card-inner" id="main-card">
+            <div class="card-face card-front">
+                <div class="word-en" id="display-word-en">Christmas</div>
+                <div style="margin-top: 20px; color: #d1d8ff; font-size: 14px;">點擊翻轉並聽讀 👆</div>
+            </div>
+            <div class="card-face card-back">
+                <div class="word-zh" id="display-word-zh">聖誕節</div>
+                <div class="example-box">
+                    <span class="example-text" id="display-example">"We celebrate Christmas in December."</span>
+                    <button class="btn-speak" onclick="speak(event, 'sentence')">🎧 聽句子 AI 發音</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="controls">
+        <button class="btn-nav" onclick="prevCard(event)">⬅️ 上一張</button>
+        <button class="btn-nav" style="background:#fdcb6e; box-shadow:0 6px 0 #e1b12c;" onclick="speak(event, 'word')">🔈 再聽單字</button>
+        <button class="btn-nav" onclick="nextCard(event)">下一張 ➡️</button>
+    </div>
+</div>
+
+<div id="summary-screen">
+    <h2 style="text-align: center; color: var(--primary-color);">🎉 學習完成！</h2>
+    <div class="summary-grid" id="summary-list"></div>
+    <button style="margin-top: 30px;" onclick="location.reload()">重新開始</button>
+</div>
+
+<script>
+    const wordData = [
+        { word: "Christmas", zh: "聖誕節", example: "We celebrate Christmas in December." },
+        { word: "exchange Christmas gifts", zh: "交換聖誕禮物", example: "We exchange Christmas gifts with friends." },
+        { word: "put up a Christmas tree", zh: "佈置聖誕樹", example: "Let's put up a Christmas tree together." },
+        { word: "Easter", zh: "復活節", example: "Easter is usually in March or April." },
+        { word: "paint Easter eggs", zh: "彩繪復活節彩蛋", example: "Children love to paint Easter eggs." },
+        { word: "Dragon Boat Festival", zh: "端午節", example: "The Dragon Boat Festival is in summer." },
+        { word: "eat rice dumplings", zh: "吃粽子", example: "It's a tradition to eat rice dumplings." },
+        { word: "watch dragon boat races", zh: "看龍舟比賽", example: "We go to the river to watch dragon boat races." },
+        { word: "Halloween", zh: "萬聖節", example: "Halloween is on October 31st." },
+        { word: "go trick or treating", zh: "去玩「不給糖就搗蛋」", example: "Kids go trick or treating in the neighborhood." },
+        { word: "wear costume", zh: "穿上化妝服飾", example: "I will wear a superhero costume." },
+        { word: "Mid-Autumn Festival", zh: "中秋節", example: "We celebrate Mid-Autumn Festival with lanterns." },
+        { word: "gaze at the full moon", zh: "賞月", example: "We sit outside to gaze at the full moon." }
+    ];
+
+    let currentIndex = 0;
+    const synth = window.speechSynthesis;
+
+    // --- AI 發音核心函數 ---
+    function speak(e, type) {
+        if(e) e.stopPropagation();
+        const item = wordData[currentIndex];
+        const textToSpeak = (type === 'word') ? item.word : item.example;
+        
+        // 取消目前正在說的話
+        synth.cancel();
+        
+        const utterance = new SpeechSynthesisUtterance(textToSpeak);
+        utterance.lang = 'en-US'; // 設置為美式英語
+        utterance.rate = 0.9;      // 稍微放慢一點點，讓學生聽得清楚
+        utterance.pitch = 1;       // 音調正常
+        
+        synth.speak(utterance);
+    }
+
+    function handleLogin() {
+        const pass = document.getElementById('password').value;
+        if (pass === "jaden") {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'flex';
+            updateCard();
+        } else { alert("密碼錯誤"); }
+    }
+
+    function updateCard() {
+        const card = document.getElementById('main-card');
+        card.classList.remove('is-flipped');
+        const item = wordData[currentIndex];
+        document.getElementById('display-word-en').innerText = item.word;
+        document.getElementById('display-word-zh').innerText = item.zh;
+        document.getElementById('display-example').innerText = item.example;
+        document.getElementById('progress-text').innerText = `Word ${currentIndex + 1} / ${wordData.length}`;
+    }
+
+    function flipCard() {
+        const card = document.getElementById('main-card');
+        if (!card.classList.contains('is-flipped')) {
+            card.classList.add('is-flipped');
+            speak(null, 'word'); // 翻轉時自動說出單字
+        } else {
+            card.classList.remove('is-flipped');
+        }
+    }
+
+    function nextCard(e) { e.stopPropagation(); if (currentIndex < wordData.length - 1) { currentIndex++; updateCard(); } else { showSummary(); } }
+    function prevCard(e) { e.stopPropagation(); if (currentIndex > 0) { currentIndex--; updateCard(); } }
+
+    function showSummary() {
+        document.getElementById('game-screen').style.display = 'none';
+        document.getElementById('summary-screen').style.display = 'block';
+        const list = document.getElementById('summary-list');
+        list.innerHTML = wordData.map((item, index) => `
+            <div class="summary-item" onclick="currentIndex=${index}; speak(null, 'word')">
+                <div style="font-size:12px; color:#6c5ce7">${item.word}</div>
+                <div style="font-weight:bold">${item.zh}</div>
+            </div>
+        `).join('');
+    }
+</script>
+
+</body>
+</html>
